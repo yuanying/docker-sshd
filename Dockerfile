@@ -3,13 +3,39 @@ FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5
 RUN apt-get update && \
     apt-get install -y sudo \
         language-pack-en \
+        login.defs \
+        passwd \
         openssh-server \
         curl \
         vim \
         dnsutils \
         jq \
         rsync \
-        git && \
+        git \
+        dbus \
+        dbus-bin \
+        dbus-daemon \
+        dbus-session-bus-common \
+        dbus-system-bus-common \
+        dbus-user-session \
+        libdbus-1-3 \
+        libc-bin \
+        libc-gconv-modules-extra \
+        libc6 \
+        locales && \
+    rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub && \
+    for package in dbus dbus-bin dbus-daemon dbus-session-bus-common dbus-system-bus-common dbus-user-session libdbus-1-3; do \
+        test "$(dpkg-query -W -f='${Status}' "$package")" = 'install ok installed' && \
+        dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge '1.16.2-2ubuntu4.1' || exit 1; \
+    done && \
+    for package in libc-bin libc-gconv-modules-extra libc6 locales; do \
+        test "$(dpkg-query -W -f='${Status}' "$package")" = 'install ok installed' && \
+        dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge '2.43-2ubuntu2.8' || exit 1; \
+    done && \
+    for package in login.defs passwd; do \
+        test "$(dpkg-query -W -f='${Status}' "$package")" = 'install ok installed' && \
+        dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge '1:4.17.4-2ubuntu3.2' || exit 1; \
+    done && \
     apt-get clean && \
     mkdir -p /var/run/sshd && \
     mkdir -p /root/.ssh
